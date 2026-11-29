@@ -35,25 +35,10 @@ const CadeauForm = ({ currentFamilleId, mesFamilles, beneficiaires, onSubmit, on
     beneficiaire_profil_id: undefined,
     is_favorite: false,
   });
-  const [extractingPhoto, setExtractingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState('');
-
-  const handleExtractPhoto = async () => {
-    if (!formData.lien_achat.trim()) return;
-    setExtractingPhoto(true);
-    setPhotoError('');
-    try {
-      const response = await cadeauxAPI.extractProductImage(formData.lien_achat.trim());
-      setFormData((current) => ({ ...current, photo_url: response.data.photo_url }));
-    } catch (error: any) {
-      setPhotoError(error.response?.data?.detail || "Je n'ai pas réussi à trouver une photo sur cette page. Tu peux toujours ajouter son URL manuellement.");
-    } finally {
-      setExtractingPhoto(false);
-    }
-  };
 
   const handleUploadPhoto = async (file?: File) => {
     if (!file) return;
@@ -163,11 +148,6 @@ const CadeauForm = ({ currentFamilleId, mesFamilles, beneficiaires, onSubmit, on
           }}
           placeholder="https://..." />
         <p className="mt-1 text-xs text-gray-500">Les liens longs des sites marchands sont acceptés.</p>
-        <button type="button" onClick={handleExtractPhoto}
-          disabled={!formData.lien_achat.trim() || extractingPhoto}
-          className="mt-2 text-sm font-medium text-blue-700 hover:text-blue-900 disabled:opacity-50 disabled:cursor-not-allowed">
-          {extractingPhoto ? 'Recherche de la photo...' : 'Récupérer automatiquement la photo'}
-        </button>
       </div>
 
       <div>
