@@ -147,7 +147,6 @@ const CadeauForm = ({ currentFamilleId, mesFamilles, beneficiaires, onSubmit, on
             setSubmissionError('');
           }}
           placeholder="https://..." />
-        <p className="mt-1 text-xs text-gray-500">Les liens longs des sites marchands sont acceptés.</p>
       </div>
 
       <div>
