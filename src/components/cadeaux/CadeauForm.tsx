@@ -19,7 +19,7 @@ interface CadeauFormProps {
   currentFamilleId: number;
   mesFamilles: Famille[];
   beneficiaires: BeneficiaireProfil[];
-  onSubmit: (data: CadeauFormData) => void;
+  onSubmit: (data: CadeauFormData) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -38,6 +38,8 @@ const CadeauForm = ({ currentFamilleId, mesFamilles, beneficiaires, onSubmit, on
   const [extractingPhoto, setExtractingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState('');
 
   const handleExtractPhoto = async () => {
     if (!formData.lien_achat.trim()) return;
@@ -71,27 +73,37 @@ const CadeauForm = ({ currentFamilleId, mesFamilles, beneficiaires, onSubmit, on
     }
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (formData.famille_ids.length === 0) {
       alert('Une famille doit être sélectionnée');
       return;
     }
-    onSubmit({
-      titre: formData.titre,
-      prix: formData.prix,
-      description: formData.description,
-      photo_url: formData.photo_url,
-      lien_achat: formData.lien_achat,
-      famille_ids: formData.famille_ids,
-      beneficiaire_ids: formData.beneficiaire_ids,
-      beneficiaire_profil_id: formData.beneficiaire_profil_id,
-      is_favorite: formData.is_favorite,
-    });
+    setSubmitting(true);
+    setSubmissionError('');
+    try {
+      await onSubmit({
+        titre: formData.titre,
+        prix: formData.prix,
+        description: formData.description,
+        photo_url: formData.photo_url,
+        lien_achat: formData.lien_achat.trim(),
+        famille_ids: formData.famille_ids,
+        beneficiaire_ids: formData.beneficiaire_ids,
+        beneficiaire_profil_id: formData.beneficiaire_profil_id,
+        is_favorite: formData.is_favorite,
+      });
+    } catch (error: unknown) {
+      const apiError = error as { response?: { data?: { detail?: string } } };
+      setSubmissionError(apiError.response?.data?.detail || "Impossible de créer le cadeau. Vérifie les informations et réessaie.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {submissionError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{submissionError}</p>}
       <div>
         <label className="block text-sm font-medium mb-1">Pour qui est ce cadeau ?</label>
         <select
@@ -147,8 +159,10 @@ const CadeauForm = ({ currentFamilleId, mesFamilles, beneficiaires, onSubmit, on
           onChange={(e) => {
             setFormData({ ...formData, lien_achat: e.target.value });
             setPhotoError('');
+            setSubmissionError('');
           }}
           placeholder="https://..." />
+        <p className="mt-1 text-xs text-gray-500">Les liens longs des sites marchands sont acceptés.</p>
         <button type="button" onClick={handleExtractPhoto}
           disabled={!formData.lien_achat.trim() || extractingPhoto}
           className="mt-2 text-sm font-medium text-blue-700 hover:text-blue-900 disabled:opacity-50 disabled:cursor-not-allowed">
@@ -192,7 +206,7 @@ const CadeauForm = ({ currentFamilleId, mesFamilles, beneficiaires, onSubmit, on
           className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition">
           Annuler
         </button>
-        <button type="submit" className="flex-1 btn-primary">Créer le cadeau</button>
+        <button type="submit" disabled={submitting} className="flex-1 btn-primary disabled:opacity-60 disabled:cursor-not-allowed">{submitting ? 'Création...' : 'Créer le cadeau'}</button>
       </div>
     </form>
   );
